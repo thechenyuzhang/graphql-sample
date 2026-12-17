@@ -1,9 +1,6 @@
-# GraphQL sample · How many links match this page?
+# GraphQL · One link on screen, seven matches
 
-This link-sharing exercise separates two questions a paginated client
-often asks together. How many links match a search? Which of them should
-be displayed right now? Follow the query through GraphQL Yoga to a legacy
-Prisma client, or run the resolver on a local stub without a database.
+Suppose a feed has 100 links. Seven contain `graph` in their URL or description. A reader asks for the third newest match. Returning `1` as the count hides the remaining pages. Returning `100` lets the reader browse empty ones.
 
 ```graphql
 query {
@@ -14,10 +11,12 @@ query {
 }
 ```
 
-If seven links contain `graph` in their URL or description, the count
-should stay at seven while `links` holds the third newest match.
-[Query.js](hackernews-react-apollo/server/src/resolvers/Query.js)
-builds the predicate once. Only the list receives the offset and limit.
+| Resolver operation | Filter | Pagination | Expected result |
+| --- | --- | --- | --- |
+| Count matching links | `graph` | None | `7` |
+| List links by creation date | `graph` | Skip 2, take 1 | Third newest match |
+
+[Query.js](hackernews-react-apollo/server/src/resolvers/Query.js) builds the search predicate once and passes it to both Prisma operations. Ordering and pagination belong to the list alone. The numbers above illustrate the contract with hypothetical data.
 
 ## Trace the example offline
 
@@ -31,7 +30,8 @@ The test exercises missing, empty and nonempty filters. A fake Prisma
 adapter checks the arguments received by the count and list methods.
 This checks the resolver contract independently of any deployed endpoint.
 
-## Explore the rest of the sample
+<details>
+<summary>GraphQL Yoga, the legacy Prisma service and the React starter</summary>
 
 - [The schema](hackernews-react-apollo/server/src/schema.graphql) defines posting, signup, login, votes and subscriptions.
 - [The server](hackernews-react-apollo/server/src/index.js) imports a generated Prisma 1 client. Review its data endpoint and configure a database you control before running it. The server needs a private `APP_SECRET` of at least 32 bytes in its process environment.
@@ -41,3 +41,5 @@ The client and server have separate Yarn lockfiles. In a compatible
 legacy environment, use `yarn install --frozen-lockfile` followed by
 `yarn start` in each respective directory. This archive does not include
 a running data service or a populated news feed.
+
+</details>
